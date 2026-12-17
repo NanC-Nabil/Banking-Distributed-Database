@@ -116,7 +116,7 @@ Records debit and credit entries associated with each transfer.
 
 ```bash
 
-git clone <repository-url>
+git clone <https://github.com/NanC-Nabil/Banking-Distributed-Database>
 
 cd Banking-Distributed-Database
 
