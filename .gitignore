@@ -1,0 +1,17 @@
+# Environment variables
+.env
+
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test and load test results
+.pytest_cache/
+*.log
+
+# IDE
+.vscode/
+.idea/

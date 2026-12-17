@@ -1,0 +1,95 @@
+name: banking-cluster
+
+x-roach-common: &roach-common
+  image: cockroachdb/cockroach:v23.1.30
+  command:
+    - start
+    - --insecure
+    - --join=roach1,roach2,roach3
+    - --cache=128MiB
+    - --max-sql-memory=128MiB
+  restart: unless-stopped
+  networks:
+    - roachnet
+
+services:
+  roach1:
+    <<: *roach-common
+    hostname: roach1
+    command:
+      - start
+      - --insecure
+      - --join=roach1,roach2,roach3
+      - --listen-addr=roach1:26257
+      - --advertise-addr=roach1:26257
+      - --http-addr=roach1:8080
+      - --cache=128MiB
+      - --max-sql-memory=128MiB
+    ports:
+      - "26257:26257"
+      - "8081:8080"
+    volumes:
+      - roach1-data:/cockroach/cockroach-data
+
+  roach2:
+    <<: *roach-common
+    hostname: roach2
+    command:
+      - start
+      - --insecure
+      - --join=roach1,roach2,roach3
+      - --listen-addr=roach2:26257
+      - --advertise-addr=roach2:26257
+      - --http-addr=roach2:8080
+      - --cache=128MiB
+      - --max-sql-memory=128MiB
+    ports:
+      - "26258:26257"
+    volumes:
+      - roach2-data:/cockroach/cockroach-data
+
+  roach3:
+    <<: *roach-common
+    hostname: roach3
+    command:
+      - start
+      - --insecure
+      - --join=roach1,roach2,roach3
+      - --listen-addr=roach3:26257
+      - --advertise-addr=roach3:26257
+      - --http-addr=roach3:8080
+      - --cache=128MiB
+      - --max-sql-memory=128MiB
+    ports:
+      - "26259:26257"
+    volumes:
+      - roach3-data:/cockroach/cockroach-data
+
+  init:
+    image: cockroachdb/cockroach:v23.1.30
+    depends_on:
+      - roach1
+      - roach2
+      - roach3
+    networks:
+      - roachnet
+    volumes:
+      - ./banking_schema.sql:/schema/banking_schema.sql:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "sleep 10 &&
+      cockroach init --insecure --host=roach1:26257 &&
+      sleep 3 &&
+      cockroach sql --insecure --host=roach1:26257
+      --execute='CREATE DATABASE IF NOT EXISTS banking;' &&
+      cockroach sql --insecure --host=roach1:26257
+      --database=banking --file=/schema/banking_schema.sql"
+
+networks:
+  roachnet:
+    driver: bridge
+
+volumes:
+  roach1-data:
+  roach2-data:
+  roach3-data:
